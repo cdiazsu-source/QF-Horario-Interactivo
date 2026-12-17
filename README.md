@@ -8,6 +8,8 @@ Horario semanal interactivo en una sola página (`index.html`, sin dependencias)
 - Exportación a `.ics` (Google Calendar, Outlook, celular) con fechas del semestre configurables.
 - Botón de imprimir (horizontal).
 - Contador de horas por materia: horas del semestre, cursadas, faltantes y % de avance, descontando festivos de Colombia (opcional).
+- **Editar, eliminar y agregar asignaturas** del horario que estás viendo (botón "+ Asignatura", o clic en una asignatura → Editar / Eliminar).
+  En el horario oficial los cambios se pueden deshacer con "Restablecer oficial"; en un horario tentativo solo cambian ese horario.
 - **Planificador de horarios tentativos:** agrega las materias que te interesan (código, créditos, color y uno o varios grupos con sus sesiones),
   márcalas como "Debe ir" o "Si cabe" y genera todas las combinaciones sin choques, ordenadas por menos días, menos horas muertas,
   salir temprano o entrar tarde (opcionalmente sin cruzar tus bloques personales). Cada opción muestra una mini cuadrícula y las horas

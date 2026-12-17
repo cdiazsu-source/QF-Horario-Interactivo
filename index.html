@@ -263,8 +263,10 @@
     <label class="plansel">Horario <select id="planSel" aria-label="Horario a mostrar"></select></label>
     <button type="button" class="btn sm" id="planRen" hidden>Renombrar</button>
     <button type="button" class="btn sm danger" id="planDel" hidden>Eliminar</button>
+    <button type="button" class="btn sm" id="planReset" hidden title="Deshace tus cambios al horario oficial">Restablecer oficial</button>
     <a class="btn sm" href="#planner">Planificador</a>
     <span class="spacer"></span>
+    <button type="button" class="btn" id="bAddCourse">+ Asignatura</button>
     <button type="button" class="btn" id="bAdd">+ Bloque personal</button>
     <button type="button" class="btn" id="bIcs">Exportar a calendario (.ics)</button>
     <button type="button" class="btn" id="bPrint">Imprimir</button>
@@ -522,7 +524,7 @@
   // ---------- Estado (localStorage) ----------
   const KEY = "qf-horario-interactivo:v1";
   const defaults = { hidden: [], notes: {}, personal: [], view: null, icsStart: PROVISIONAL_START, icsEnd: PROVISIONAL_END, skipHolidays: true,
-                     catalog: null, plans: [], activePlan: null, planSort: "days", planAvoidPersonal: false };
+                     official: null, catalog: null, plans: [], activePlan: null, planSort: "days", planAvoidPersonal: false };
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}")); }
   catch (e) { state = Object.assign({}, defaults); }
@@ -867,8 +869,11 @@
     notesFor = c.id;
     $("#dNotes").value = state.notes[c.id] || "";
     $("#dNotes").closest("label").hidden = false;
-    $("#dFoot").innerHTML = '<button type="button" class="btn" data-close>Cerrar</button>';
+    $("#dFoot").innerHTML = '<button type="button" class="btn danger" id="dDelC">Eliminar asignatura</button><span class="spacer"></span>' +
+      '<button type="button" class="btn" data-close>Cerrar</button><button type="button" class="btn primary" id="dEditC">Editar</button>';
     $("#dFoot [data-close]").addEventListener("click", () => $("#dDetail").close());
+    $("#dEditC").addEventListener("click", () => { $("#dDetail").close(); openCourseEditor(c); });
+    $("#dDelC").addEventListener("click", () => { if (deleteCourse(c)) $("#dDetail").close(); });
     $("#dDetail").showModal();
   }
   $("#dNotes").addEventListener("input", (e) => {
@@ -1015,7 +1020,7 @@
   function activePlan() { return state.activePlan ? state.plans.find((p) => p.id === state.activePlan) || null : null; }
   function activeCourses() {
     const p = activePlan();
-    if (!p) { state.activePlan = null; return OFFICIAL; }
+    if (!p) { state.activePlan = null; return state.official || OFFICIAL; }
     return p.courses;
   }
   function renderPlanSel() {
@@ -1023,6 +1028,7 @@
     sel.innerHTML = '<option value="">Horario oficial</option>' + state.plans.map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + "</option>").join("");
     sel.value = p ? p.id : "";
     $("#planRen").hidden = $("#planDel").hidden = !p;
+    $("#planReset").hidden = !!p || !state.official;
     $("#planName").textContent = p ? p.name + " · horario tentativo" : "Horario oficial";
   }
   $("#planSel").addEventListener("change", (e) => { state.activePlan = e.target.value || null; save(); renderAll(); });
@@ -1106,13 +1112,18 @@
   $("#pGen").addEventListener("click", () => { generate(); renderResults(); $("#pResults").scrollIntoView({ behavior: "smooth", block: "start" }); });
 
   // Editor de materia
-  let editSubj = null, draft = null;
+  let editSubj = null, draft = null, editMode = "catalog";
   const blankSession = (day) => ({ day: day || 1, start: "07:00", end: "09:00", room: "", roomCode: "", building: "" });
-  function openSubj(sj) {
+  function openSubj(sj, mode) {
+    editMode = mode || "catalog";
     editSubj = sj || null;
     draft = sj ? JSON.parse(JSON.stringify(sj)) : { id: "m" + uid(), name: "", short: "", code: "", credits: 3, color: nextColor(), type: "Disciplinar obligatoria", kind: "Clase",
       must: true, include: true, groups: [{ id: uid(), name: "Grupo 1", profs: [], sessions: [blankSession(1)] }] };
-    $("#sTitle").textContent = sj ? "Editar materia" : "Nueva materia de interés";
+    const isC = editMode === "course";
+    $("#sTitle").textContent = isC ? (sj ? "Editar asignatura" : "Nueva asignatura") + " · " + (activePlan() ? activePlan().name : "Horario oficial") : sj ? "Editar materia" : "Nueva materia de interés";
+    $("#sTitle").nextElementSibling.textContent = isC ? "Los cambios se aplican al horario que estás viendo arriba." : "Un grupo = un horario posible de la materia. Agrega varios grupos para que el planificador elija el que mejor encaje.";
+    $("#sAddGroup").hidden = isC;
+    $("#sDel").textContent = isC ? "Eliminar asignatura" : "Eliminar materia";
     $("#sName").value = draft.name; $("#sCode").value = draft.code || ""; $("#sCred").value = draft.credits || 0;
     $("#sType").value = draft.type; if (!$("#sType").value) $("#sType").value = "Otra";
     $("#sColor").value = draft.color;
@@ -1186,11 +1197,19 @@
     if (err) { e.preventDefault(); $("#sErr").textContent = err; return; }
     if (!editSubj || editSubj.name !== name) draft.short = shortName(name);
     Object.assign(draft, { name, code: $("#sCode").value.trim(), credits: Math.max(0, parseInt($("#sCred").value, 10) || 0), type: $("#sType").value, color: $("#sColor").value });
-    draft.groups.forEach((g, gi) => { if (!g.name) g.name = "Grupo " + (gi + 1); });
+    draft.groups.forEach((g, gi) => { if (!g.name && editMode !== "course") g.name = "Grupo " + (gi + 1); });
+    if (editMode === "course") {
+      const list = editableCourses(), course = subjectToCourse(draft, draft.groups[0]);
+      const i = editSubj ? list.findIndex((c) => c.id === editSubj.id) : -1;
+      if (i >= 0) list[i] = course; else list.push(course);
+      state.hidden = state.hidden.filter((x) => x !== course.id);
+      save(); renderAll(); return;
+    }
     if (editSubj) Object.assign(editSubj, draft); else state.catalog.push(draft);
     save(); renderPlanner(); staleResults();
   });
   $("#sDel").addEventListener("click", () => {
+    if (editMode === "course") { if (editSubj && deleteCourse(editSubj)) $("#dSubj").close(); return; }
     if (!editSubj || !confirm("¿Quitar «" + editSubj.name + "» de tus materias de interés? Los horarios ya guardados no cambian.")) return;
     state.catalog = state.catalog.filter((x) => x !== editSubj);
     save(); $("#dSubj").close(); renderPlanner(); staleResults();
@@ -1326,6 +1345,33 @@
     if (t.dataset.use !== undefined) state.activePlan = plan.id;
     save(); renderAll(); renderResults();
     if (t.dataset.use !== undefined) window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // ---------- Editar / eliminar asignaturas del horario que se muestra ----------
+  function editableCourses() {
+    const p = activePlan();
+    if (p) return p.courses;
+    if (!state.official) state.official = JSON.parse(JSON.stringify(OFFICIAL));
+    return state.official;
+  }
+  function openCourseEditor(c) {
+    if (!c) { openSubj(null, "course"); return; }
+    const sj = courseToSubject(c);
+    sj.groups[0].name = c.group || "";
+    openSubj(Object.assign(sj, { id: c.id }), "course");
+  }
+  function deleteCourse(c) {
+    const where = activePlan() ? "del horario «" + activePlan().name + "»" : "del horario oficial (puedes recuperarla con “Restablecer oficial”)";
+    if (!confirm("¿Eliminar «" + c.name + "» " + where + "?")) return false;
+    const list = editableCourses(), i = list.findIndex((x) => x.id === c.id);
+    if (i >= 0) list.splice(i, 1);
+    state.hidden = state.hidden.filter((x) => x !== c.id);
+    save(); renderAll(); return true;
+  }
+  $("#bAddCourse").addEventListener("click", () => openCourseEditor(null));
+  $("#planReset").addEventListener("click", () => {
+    if (!confirm("¿Volver al horario oficial original? Se pierden las asignaturas que agregaste, editaste o eliminaste en él.")) return;
+    state.official = null; save(); renderAll();
   });
 
   // ---------- Imprimir ----------
