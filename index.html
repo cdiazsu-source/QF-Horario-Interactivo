@@ -507,6 +507,16 @@
       ]
     },
     {
+      // Créditos y tipología no aparecen en la ficha del SIA: por confirmar.
+      id: "2015690", name: "Clase teórica 2015690", short: "Clase teórica 2015690", color: "#1f7a8c",
+      credits: null, type: "Por confirmar", kind: "Clase teórica", group: "Grupo 1",
+      profs: ["Angela Patricia Rojas Rojas"],
+      sessions: [
+        { day: 2, start: "07:00", end: "09:00", room: "No informado", roomCode: "", building: "" },
+        { day: 4, start: "07:00", end: "09:00", room: "No informado", roomCode: "", building: "" }
+      ]
+    },
+    {
       // Actividad sin código ni créditos en el SIA: no suma créditos, sí suma horas.
       id: "UIFCE", name: "UIFCE", short: "UIFCE", color: "#6a4c93",
       credits: null, type: "Actividad", kind: "Actividad", group: "",
@@ -643,7 +653,7 @@
     $("#stCred").textContent = vis.reduce((a, c) => a + (c.credits || 0), 0);
     const h = vis.reduce((a, c) => a + c.sessions.reduce((b, s) => b + durH(s), 0), 0);
     $("#stHours").textContent = h % 1 ? h.toFixed(1).replace(".", ",") : h;
-    $("#stCourses").textContent = vis.filter((c) => c.credits).length;
+    $("#stCourses").textContent = vis.filter((c) => c.credits || codeOf(c)).length;
   }
 
   // ---------- Leyenda / filtro ----------
@@ -652,7 +662,7 @@
     const items = COURSES.map((c) => {
       const h = c.sessions.reduce((a, s) => a + durH(s), 0);
       const when = c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
-      return { id: c.id, color: c.color, name: c.name, meta: (c.credits ? [codeOf(c), c.credits + " créditos"].filter(Boolean).join(" · ") : c.kind + " · sin créditos") + " · " + h + " h/sem<br>" + when };
+      return { id: c.id, color: c.color, name: c.name, meta: (c.credits ? [codeOf(c), c.credits + " créditos"].filter(Boolean).join(" · ") : codeOf(c) ? codeOf(c) + " · créditos por confirmar" : c.kind + " · sin créditos") + " · " + h + " h/sem<br>" + when };
     });
     if (state.personal.length) {
       items.push({ id: "personal", color: "#6b7280", name: "Bloques personales", meta: state.personal.length + (state.personal.length === 1 ? " bloque" : " bloques") + " · guardados en este navegador", personal: true });
