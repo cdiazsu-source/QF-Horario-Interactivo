@@ -14,7 +14,7 @@ Horario semanal interactivo en una sola página (`index.html`, sin dependencias)
   márcalas como "Debe ir" o "Si cabe" y genera todas las combinaciones sin choques, ordenadas por menos días, menos horas muertas,
   salir temprano o entrar tarde (opcionalmente sin cruzar tus bloques personales). Cada opción muestra una mini cuadrícula y las horas
   por materia (h/semana y horas del semestre). Las opciones que guardes aparecen en el selector **Horario** para verlas, contarlas y exportarlas como el oficial.
-- Clase teórica 2015690 (Grupo 1, Angela Patricia Rojas Rojas): martes y jueves 07:00–09:00; créditos por confirmar.
+- Clase teórica 2015690 (Grupo 1, Angela Patricia Rojas Rojas): martes y jueves 07:00–09:00; 3 créditos.
 - UIFCE: lunes 09:00–11:00, viernes 07:00–09:00 y 13:00–19:00, sábados 07:00–13:00 (actividad sin créditos; suma horas, no créditos).
 
 **Fechas 2027-1S provisionales:** 2027-02-15 a 2027-06-12. Cámbialas en el diálogo de exportación,
