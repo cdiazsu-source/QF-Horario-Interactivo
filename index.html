@@ -525,8 +525,7 @@
       ]
     },
     {
-      // Choca con UIFCE (lunes 09:00–11:00): en el planificador entra como "Si cabe".
-      id: "2015648", name: "Administración de farmacias ambulatorias", short: "Adm. farm. ambul.", color: "#4b6b2f", optional: true,
+      id: "2015648", name: "Administración de farmacias ambulatorias", short: "Adm. farm. ambul.", color: "#4b6b2f",
       credits: 3, type: "Disciplinar optativa", kind: "Clase teórica", group: "Grupo 1",
       profs: ["Johanna Andrea Aponte González", "Laura Elena Pineda Lancheros"],
       sessions: [
@@ -540,7 +539,6 @@
       credits: null, type: "Actividad", kind: "Actividad", group: "",
       profs: [],
       sessions: [
-        { day: 1, start: "09:00", end: "11:00", room: "", roomCode: "", building: "" },
         { day: 5, start: "07:00", end: "09:00", room: "", roomCode: "", building: "" },
         { day: 5, start: "13:00", end: "19:00", room: "", roomCode: "", building: "" },
         { day: 6, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" }
@@ -1084,7 +1082,7 @@
   }
   function courseToSubject(c) {
     return { id: c.id, name: c.name, short: c.short, code: codeOf(c) || "", credits: c.credits || 0, color: c.color, type: c.type, kind: c.kind,
-      must: !c.optional, include: true,
+      must: true, include: true,
       groups: [{ id: uid(), name: c.group || "Grupo único", profs: c.profs.slice(), sessions: c.sessions.map((s) => Object.assign({}, s)) }] };
   }
   function subjectToCourse(sj, g) {
@@ -1093,7 +1091,7 @@
   }
   // Las copias guardadas (materias de interés y horario oficial editado) reciben una sola vez por versión los datos
   // definitivos del SIA. Solo se reemplazan los valores viejos; lo que el usuario cambió se conserva.
-  const DATA_VERSION = 2;
+  const DATA_VERSION = 3;
   function migrateSaved(list, make) {
     const ref = (id) => OFFICIAL.find((c) => c.id === id);
     const sig = (ss) => ss.map((x) => [x.day, x.start, x.end, x.roomCode || ""].join("|")).join(";");
@@ -1112,6 +1110,11 @@
         if (it.id === "2015674") g.profs = (g.profs || []).filter((p) => p !== "Gloria Soraya Camelo Barreto");
       });
     });
+    // v3: se quita UIFCE del lunes 09:00–11:00
+    if (state.dataVersion < 3) list.filter((it) => it.id === "UIFCE").forEach((it) => (it.groups || [it]).forEach((g) => {
+      const rest = g.sessions.filter((x) => !(+x.day === 1 && x.start === "09:00" && x.end === "11:00"));
+      if (rest.length) g.sessions = rest;
+    }));
     const ADDED = { "2015690": 1, "2027883": 1, "2015648": 2 };   // versión en que se agregó cada materia
     Object.keys(ADDED).forEach((id) => { if (state.dataVersion < ADDED[id] && !list.some((x) => x.id === id || x.code === id)) list.push(make(ref(id))); });
   }
