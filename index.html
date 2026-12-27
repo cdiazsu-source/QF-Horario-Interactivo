@@ -539,6 +539,7 @@
       credits: null, type: "Actividad", kind: "Actividad", group: "",
       profs: [],
       sessions: [
+        { day: 3, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" },
         { day: 5, start: "07:00", end: "09:00", room: "", roomCode: "", building: "" },
         { day: 5, start: "13:00", end: "19:00", room: "", roomCode: "", building: "" },
         { day: 6, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" }
@@ -1091,7 +1092,7 @@
   }
   // Las copias guardadas (materias de interés y horario oficial editado) reciben una sola vez por versión los datos
   // definitivos del SIA. Solo se reemplazan los valores viejos; lo que el usuario cambió se conserva.
-  const DATA_VERSION = 3;
+  const DATA_VERSION = 4;
   function migrateSaved(list, make) {
     const ref = (id) => OFFICIAL.find((c) => c.id === id);
     const sig = (ss) => ss.map((x) => [x.day, x.start, x.end, x.roomCode || ""].join("|")).join(";");
@@ -1114,6 +1115,12 @@
     if (state.dataVersion < 3) list.filter((it) => it.id === "UIFCE").forEach((it) => (it.groups || [it]).forEach((g) => {
       const rest = g.sessions.filter((x) => !(+x.day === 1 && x.start === "09:00" && x.end === "11:00"));
       if (rest.length) g.sessions = rest;
+    }));
+    // v4: se agrega UIFCE el miércoles 07:00–13:00 (si ese día no tenía ya UIFCE)
+    if (state.dataVersion < 4) list.filter((it) => it.id === "UIFCE").forEach((it) => (it.groups || [it]).forEach((g) => {
+      if (!g.sessions.some((x) => +x.day === 3)) {
+        g.sessions = g.sessions.concat({ day: 3, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" }).sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start));
+      }
     }));
     const ADDED = { "2015690": 1, "2027883": 1, "2015648": 2 };   // versión en que se agregó cada materia
     Object.keys(ADDED).forEach((id) => { if (state.dataVersion < ADDED[id] && !list.some((x) => x.id === id || x.code === id)) list.push(make(ref(id))); });
