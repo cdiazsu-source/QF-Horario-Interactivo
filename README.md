@@ -17,10 +17,10 @@ Horario semanal interactivo en una sola página (`index.html`, sin dependencias)
 - Clase teórica 2015690 (Grupo 1, Angela Patricia Rojas Rojas): martes y jueves 07:00–09:00; 3 créditos.
 - UIFCE: lunes 09:00–11:00, viernes 07:00–09:00 y 13:00–19:00, sábados 07:00–13:00 (actividad sin créditos; suma horas, no créditos).
 
-**Fechas 2027-1S provisionales:** 2027-02-15 a 2027-06-12. Cámbialas en el diálogo de exportación,
-o de forma permanente en `index.html` (`PROVISIONAL_START` / `PROVISIONAL_END`) cuando se publique el calendario académico.
+**Fechas de clases 2027-1S (SIA):** 2027-02-01 a 2027-05-22. Cámbialas en el diálogo de exportación,
+o de forma permanente en `index.html` (`SEM_START` / `SEM_END`).
 
-Datos tomados del SIA (2026-2S, grupo 1), asumiendo que se repiten en 2027-1S.
+Datos tomados del SIA (oferta 2027-1S, grupo 1), salvo 2015690, cuyo horario viene de la oferta 2026-2S.
 
 ## Publicar con GitHub Pages
 

@@ -334,7 +334,7 @@
   </section>
 
   <footer>
-    Datos tomados del SIA (semestre 2026-2S, grupo 1 de cada asignatura); se asume que se repiten en 2027-1S. Verifica en el SIA cuando se publique la oferta.
+    Datos tomados del SIA (oferta 2027-1S, grupo 1 de cada asignatura), salvo 2015690, cuyo horario viene de la oferta 2026-2S. Los salones pueden cambiar: verifica en el SIA.
     Edificio 564 = Gloria Amparo Galeano Garcés · Edificio 476 = Juan Herkrath Müller.
     <span class="noprint"> Tus notas, bloques personales, materias de interés y horarios tentativos se guardan solo en este navegador.</span>
   </footer>
@@ -432,7 +432,7 @@
       <button class="x" type="button" data-close aria-label="Cerrar">×</button>
     </div>
     <div class="dlg-body">
-      <div class="warn" id="iWarn"><b>Fechas provisionales.</b> El calendario académico 2027-1S aún no está confirmado. Ajusta inicio y fin de clases cuando la universidad lo publique.</div>
+      <div class="warn" id="iWarn"></div>
       <div class="row" style="grid-template-columns: 1fr 1fr">
         <label class="f">Primer día de clases <input type="date" id="iStart" required></label>
         <label class="f">Último día de clases <input type="date" id="iEnd" required></label>
@@ -447,7 +447,7 @@
       </p>
     </div>
     <div class="dlg-foot">
-      <button type="button" class="btn" id="iReset">Restablecer fechas provisionales</button>
+      <button type="button" class="btn" id="iReset">Restablecer fechas del SIA</button>
       <span class="spacer"></span>
       <button type="button" class="btn" data-close>Cancelar</button>
       <button type="submit" class="btn primary">Descargar .ics</button>
@@ -461,9 +461,9 @@
 
   // ---------- Datos ----------
   const SEMESTER = "2027-1S";
-  // Fechas PROVISIONALES (no confirmadas). Cámbialas aquí o desde el diálogo de exportación.
-  const PROVISIONAL_START = "2027-02-15";
-  const PROVISIONAL_END = "2027-06-12";
+  // Inicio y fin de clases según el SIA. Cámbialas aquí o desde el diálogo de exportación.
+  const SEM_START = "2027-02-01";
+  const SEM_END = "2027-05-22";
   const DAY_START = 7, DAY_END = 19;           // rango visible de la cuadrícula
   const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const DAYS_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -493,14 +493,14 @@
       credits: 2, type: "Disciplinar obligatoria", kind: "Clase magistral", group: "Grupo 1",
       profs: ["Carolina Gómez Muñoz"],
       sessions: [
-        { day: 1, start: "14:00", end: "16:00", room: "Salón 307", roomCode: "564-307", building: B564 },
-        { day: 4, start: "13:00", end: "14:00", room: "Salón 107", roomCode: "564-107", building: B564 }
+        { day: 1, start: "14:00", end: "16:00", room: "", roomCode: "", building: "" },
+        { day: 4, start: "15:00", end: "16:00", room: "", roomCode: "", building: "" }
       ]
     },
     {
       id: "2015674", name: "Gestión en servicios farmacéuticos", short: "Gestión serv. farm.", color: "#8a5a1f",
       credits: 2, type: "Disciplinar obligatoria", kind: "Clase teórica", group: "Grupo 1",
-      profs: ["Claudia Marcela Vargas Peláez", "Gloria Soraya Camelo Barreto", "Máximo Augusto Rodríguez Marceles"],
+      profs: ["Claudia Marcela Vargas Peláez", "Máximo Augusto Rodríguez Marceles"],
       sessions: [
         { day: 2, start: "16:00", end: "18:00", room: "Salón 307", roomCode: "564-307", building: B564 },
         { day: 4, start: "16:00", end: "18:00", room: "Salón 307", roomCode: "564-307", building: B564 }
@@ -532,11 +532,13 @@
 
   // ---------- Estado (localStorage) ----------
   const KEY = "qf-horario-interactivo:v1";
-  const defaults = { hidden: [], notes: {}, personal: [], view: null, icsStart: PROVISIONAL_START, icsEnd: PROVISIONAL_END, skipHolidays: true,
+  const defaults = { hidden: [], notes: {}, personal: [], view: null, icsStart: SEM_START, icsEnd: SEM_END, skipHolidays: true,
                      official: null, catalog: null, plans: [], activePlan: null, planSort: "days", planAvoidPersonal: false };
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}")); }
   catch (e) { state = Object.assign({}, defaults); }
+  // Quien tenga guardadas las antiguas fechas provisionales pasa a las del SIA; las personalizadas se respetan.
+  if (state.icsStart === "2027-02-15" && state.icsEnd === "2027-06-12") { state.icsStart = SEM_START; state.icsEnd = SEM_END; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* almacenamiento no disponible */ } }
 
   // ---------- Utilidades ----------
@@ -802,11 +804,9 @@
   function renderCounter() {
     const okDates = state.icsStart && state.icsEnd && state.icsEnd >= state.icsStart;
     $("#cStart").value = state.icsStart; $("#cEnd").value = state.icsEnd; $("#cHol").checked = state.skipHolidays;
-    const prov = state.icsStart === PROVISIONAL_START && state.icsEnd === PROVISIONAL_END;
     const w = $("#cWarn");
-    w.hidden = !prov && okDates;
-    w.innerHTML = !okDates ? "<b>Revisa las fechas:</b> el fin debe ser igual o posterior al inicio."
-      : "<b>Fechas provisionales.</b> El calendario 2027-1S no está confirmado; ajusta inicio y fin cuando se publique. Se usan también para exportar al calendario.";
+    w.hidden = okDates;
+    w.innerHTML = okDates ? "" : "<b>Revisa las fechas:</b> el fin debe ser igual o posterior al inicio.";
     if (!okDates) { $("#cBody").innerHTML = ""; $("#cFoot").innerHTML = ""; $("#cStatus").textContent = ""; return; }
 
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -932,9 +932,9 @@
 
   // ---------- Exportar .ics ----------
   function syncIcsWarn() {
-    const prov = $("#iStart").value === PROVISIONAL_START && $("#iEnd").value === PROVISIONAL_END;
-    $("#iWarn").innerHTML = prov
-      ? "<b>Fechas provisionales (" + PROVISIONAL_START + " a " + PROVISIONAL_END + ").</b> El calendario académico 2027-1S aún no está confirmado. Ajústalas cuando la universidad lo publique."
+    const sia = $("#iStart").value === SEM_START && $("#iEnd").value === SEM_END;
+    $("#iWarn").innerHTML = sia
+      ? "<b>Fechas del SIA:</b> clases del " + SEM_START + " al " + SEM_END + "."
       : "<b>Fechas personalizadas.</b> Asegúrate de que coincidan con el calendario académico oficial 2027-1S.";
   }
   $("#bIcs").addEventListener("click", () => {
@@ -945,7 +945,7 @@
     $("#dIcs").showModal();
   });
   ["#iStart", "#iEnd"].forEach((s) => $(s).addEventListener("input", syncIcsWarn));
-  $("#iReset").addEventListener("click", () => { $("#iStart").value = PROVISIONAL_START; $("#iEnd").value = PROVISIONAL_END; syncIcsWarn(); });
+  $("#iReset").addEventListener("click", () => { $("#iStart").value = SEM_START; $("#iEnd").value = SEM_END; syncIcsWarn(); });
 
   function icsText(s) { return String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
   function fold(line) {
