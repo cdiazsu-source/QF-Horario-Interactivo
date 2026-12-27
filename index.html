@@ -525,6 +525,16 @@
       ]
     },
     {
+      // Choca con UIFCE (lunes 09:00–11:00): en el planificador entra como "Si cabe".
+      id: "2015648", name: "Administración de farmacias ambulatorias", short: "Adm. farm. ambul.", color: "#4b6b2f", optional: true,
+      credits: 3, type: "Disciplinar optativa", kind: "Clase teórica", group: "Grupo 1",
+      profs: ["Johanna Andrea Aponte González", "Laura Elena Pineda Lancheros"],
+      sessions: [
+        { day: 1, start: "09:00", end: "11:00", room: "Salón 201", roomCode: "564-201", building: B564 },
+        { day: 3, start: "14:00", end: "16:00", room: "Salón 201", roomCode: "564-201", building: B564 }
+      ]
+    },
+    {
       // Actividad sin código ni créditos en el SIA: no suma créditos, sí suma horas.
       id: "UIFCE", name: "UIFCE", short: "UIFCE", color: "#6a4c93",
       credits: null, type: "Actividad", kind: "Actividad", group: "",
@@ -1074,16 +1084,16 @@
   }
   function courseToSubject(c) {
     return { id: c.id, name: c.name, short: c.short, code: codeOf(c) || "", credits: c.credits || 0, color: c.color, type: c.type, kind: c.kind,
-      must: true, include: true,
+      must: !c.optional, include: true,
       groups: [{ id: uid(), name: c.group || "Grupo único", profs: c.profs.slice(), sessions: c.sessions.map((s) => Object.assign({}, s)) }] };
   }
   function subjectToCourse(sj, g) {
     return { id: sj.id, code: sj.code || "", name: sj.name, short: sj.short || shortName(sj.name), color: sj.color, credits: sj.credits || null,
       type: sj.type || "Otra", kind: sj.kind || "Clase", group: g.name, profs: (g.profs || []).slice(), sessions: g.sessions.map((s) => Object.assign({}, s)) };
   }
-  // Las copias guardadas (materias de interés y horario oficial editado) reciben una sola vez los datos
+  // Las copias guardadas (materias de interés y horario oficial editado) reciben una sola vez por versión los datos
   // definitivos del SIA. Solo se reemplazan los valores viejos; lo que el usuario cambió se conserva.
-  const DATA_VERSION = 1;
+  const DATA_VERSION = 2;
   function migrateSaved(list, make) {
     const ref = (id) => OFFICIAL.find((c) => c.id === id);
     const sig = (ss) => ss.map((x) => [x.day, x.start, x.end, x.roomCode || ""].join("|")).join(";");
@@ -1091,7 +1101,7 @@
       "2015676": "1|14:00|16:00|564-307;4|13:00|14:00|564-107",
       "2015690": "2|07:00|09:00|;4|07:00|09:00|"
     };
-    list.forEach((it) => {
+    if (state.dataVersion < 1) list.forEach((it) => {
       const o = ref(it.id); if (!o) return;
       if (it.id === "2015690" && it.name === "Clase teórica 2015690") {
         it.name = o.name; it.short = o.short; it.credits = it.credits || o.credits;
@@ -1102,7 +1112,8 @@
         if (it.id === "2015674") g.profs = (g.profs || []).filter((p) => p !== "Gloria Soraya Camelo Barreto");
       });
     });
-    ["2015690", "2027883"].forEach((id) => { if (!list.some((x) => x.id === id || x.code === id)) list.push(make(ref(id))); });
+    const ADDED = { "2015690": 1, "2027883": 1, "2015648": 2 };   // versión en que se agregó cada materia
+    Object.keys(ADDED).forEach((id) => { if (state.dataVersion < ADDED[id] && !list.some((x) => x.id === id || x.code === id)) list.push(make(ref(id))); });
   }
   if (state.dataVersion < DATA_VERSION) {
     if (Array.isArray(state.catalog)) migrateSaved(state.catalog, courseToSubject);
